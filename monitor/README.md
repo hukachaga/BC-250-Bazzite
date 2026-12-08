@@ -15,9 +15,12 @@ console (Gaming Mode / Big Picture). Roda na própria BC-250, em Python puro, se
 - **GPU:** clock e faixa do governor, tensões, potência, CUs (perfil de 40 e o que o driver conta),
   limite de throttle e se o helper do KytyPS5 está ativo.
 - **Memória:** RAM, GTT, VRAM, swap, zswap e rede.
+- **Armazenamento, ao vivo:** tamanho do SSD, espaço usado, livre e total, % ocupado e velocidade de
+  leitura/escrita agora (bom para acompanhar uma cópia grande). Discos externos aparecem sozinhos.
 - **Temperaturas com medidores:** CPU, GPU, soquete, placa, VRM, SSD NVMe e Wi-Fi, com cor pelo calor
   e marca da máxima; bomba com RPM e PWM.
-- **Alertas:** GPU em throttle, CPU ≥ 90 °C, serviço das 40 CUs ou governor parado, GTT quase cheio.
+- **Alertas:** GPU em throttle, CPU ≥ 90 °C, serviço das 40 CUs ou governor parado, GTT quase cheio,
+  disco com menos de 10% livre.
 
 ## Instalar
 
@@ -63,6 +66,8 @@ Abra o endereço no celular, digite o código uma vez e pronto: o aparelho fica 
 | VRAM / GTT | `mem_info_vram_*`, `mem_info_gtt_*` |
 | Placa, VRM, bomba (RPM e PWM) | hwmon `nct6686`/`nct6687` |
 | SSD, Wi-Fi | hwmon `nvme`, `mt7921_phy0` |
+| Espaço em disco | `statvfs` de cada partição montada (não lê arquivos) |
+| Leitura/escrita do disco | `/sys/block/<disco>/stat` |
 | CUs | `/etc/bc250-cu-live-manager.conf` (perfil) e `active_cu_number` do kernel |
 
 O clock que o governor mostra no hwmon (`freq1_input`) pode não ser o clock real em alguns momentos;

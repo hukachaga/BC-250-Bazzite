@@ -199,6 +199,61 @@ def governor_props():
         return None
 
 
+def _disk_of(dev):
+    """/dev/nvme0n1p3 -> (modelo, tamanho em bytes) do disco físico."""
+    try:
+        part = os.path.realpath("/sys/class/block/" + os.path.basename(dev))
+        disk = part if os.path.exists(part + "/device") else os.path.dirname(part)
+        model = (rd(disk + "/device/model") or "").strip()
+        size = (rd_int(disk + "/size") or 0) * 512
+        rot = rd(disk + "/queue/rotational") == "1"
+        return model, size, os.path.basename(disk), rot
+    except OSError:
+        return "", 0, "", False
+
+
+def storage():
+    """Uso de cada disco (um ponto de montagem por partição). Só statvfs: não lê arquivos."""
+    def prio(m):
+        if m == "/var/home": return 0
+        if m == "/home": return 1
+        if m.startswith(("/run/media/", "/media/", "/mnt/", "/var/mnt/")): return 2
+        if m == "/": return 3
+        return 9
+    best = {}
+    try:
+        with open("/proc/mounts") as f:
+            for line in f:
+                dev, mnt, fs = line.split()[:3]
+                mnt = mnt.replace("\\040", " ")      # espaço no nome vem como \040
+                if not dev.startswith("/dev/") or fs in ("squashfs", "iso9660") or mnt.startswith("/boot"):
+                    continue
+                # btrfs monta a mesma partição em vários lugares: fica o mais significativo
+                if dev not in best or prio(mnt) < prio(best[dev][1]):
+                    best[dev] = (dev, mnt, fs)
+    except OSError:
+        return []
+    out = []
+    for dev, mnt, fs in sorted(best.values(), key=lambda x: prio(x[1])):
+        if prio(mnt) == 9:
+            continue
+        try:
+            st = os.statvfs(mnt)
+        except OSError:
+            continue
+        total = st.f_blocks * st.f_frsize
+        if total < 1 << 30:          # menos de 1 GiB: partição de sistema, não interessa
+            continue
+        model, dsize, dname, rot = _disk_of(dev)
+        out.append({
+            "mount": mnt, "fs": fs, "device": dname, "model": model, "disk_size": dsize, "hdd": rot,
+            "total": total, "free": st.f_bavail * st.f_frsize,
+            "used": (st.f_blocks - st.f_bfree) * st.f_frsize,
+            "system": mnt in ("/var/home", "/home", "/"),
+        })
+    return out
+
+
 def net_iface():
     for n in sorted(os.listdir("/sys/class/net")):
         if n != "lo" and rd(f"/sys/class/net/{n}/operstate") == "up":
@@ -230,6 +285,7 @@ class Sampler(threading.Thread):
         self.slow = {}
         self.slow_at = 0
         self.net_prev = None
+        self.io_prev = {}
         self.volt = {}
         self.volt_at = 0
         self.static = os_info()
@@ -248,6 +304,21 @@ class Sampler(threading.Thread):
         }
         self.slow_at = time.time()
         return self.slow
+
+    def disks(self, t):
+        """Espaço (statvfs, sem ler arquivos) + velocidade de leitura/escrita, a cada segundo."""
+        out = storage()
+        for d in out:
+            st = (rd(f"/sys/block/{d['device']}/stat") or "").split()
+            if len(st) < 7:
+                continue
+            r, w = int(st[2]) * 512, int(st[6]) * 512      # setores lidos/escritos
+            prev = self.io_prev.get(d["device"])
+            if prev and t > prev[2]:
+                d["read_bps"] = max(0, (r - prev[0]) / (t - prev[2]))
+                d["write_bps"] = max(0, (w - prev[1]) / (t - prev[2]))
+            self.io_prev[d["device"]] = (r, w, t)
+        return out
 
     def read(self):
         t = time.time()
@@ -347,6 +418,7 @@ class Sampler(threading.Thread):
             "fans": {k: v for k, v in b_f.items() if v > 0},
             "fan_pwm": {k: pwm[k] for k, v in b_f.items() if v > 0 and k in pwm},
             "net": {"iface": iface, "rx": rx, "tx": tx},
+            "storage": self.disks(t),
         }
         if snap["gpu"]["sclk"]:
             snap["gpu"]["sclk"] = round(snap["gpu"]["sclk"] / 1e6)

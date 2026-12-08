@@ -109,6 +109,18 @@ canvas{display:block;width:100%;height:100%}
 #bc-vrm-flow-gpu{filter:drop-shadow(0 0 3px rgba(253,186,116,.65))}
 #bc-heat{transition:opacity .8s,rx .8s,ry .8s}
 @media (prefers-reduced-motion:reduce){#bc-fan1-blades,#bc-fan2-blades,#bc-power-flow,#bc-vrm-flow-cpu,#bc-vrm-flow-gpu{animation:none}}
+.disk+.disk{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.disk .hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.disk .hd svg{width:34px;height:34px;flex:none;fill:none;stroke:var(--cpu);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.disk .hd b{display:block;font-size:14.5px}
+.disk .hd span{font-size:12px;color:var(--muted)}
+.disk .pct{margin-left:auto;font-size:24px;font-weight:750;font-variant-numeric:tabular-nums}
+.disk .bigbar{height:14px;background:var(--bg2);border-radius:99px;overflow:hidden}
+.disk .bigbar div{height:100%;border-radius:99px;transition:width .8s,background .8s}
+.disk .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.disk .nums div{background:var(--bg2);border-radius:12px;padding:8px 10px}
+.disk .nums span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.disk .nums b{font-size:17px;font-variant-numeric:tabular-nums}
 footer{margin-top:16px;color:var(--muted);font-size:12px;text-align:center}
 #login{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 92%,transparent);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
 #login form{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;width:100%;max-width:340px;text-align:center}
@@ -545,9 +557,14 @@ SOFTWARE.
       <div class="kv" id="gpu-kv"></div>
     </div>
 
-    <div class="card span12" style="--accent:var(--mem)">
+    <div class="card span6" style="--accent:var(--mem)">
       <h2><span class="dot"></span>Memória</h2>
       <div class="rows" id="mem"></div>
+    </div>
+
+    <div class="card span6" style="--accent:var(--cpu)">
+      <h2><span class="dot"></span>Armazenamento</h2>
+      <div id="disks"><div class="sub">lendo…</div></div>
     </div>
 
   </section>
@@ -628,6 +645,10 @@ function render(s){
   if (s.governor_state && s.governor_state !== "active") pills.push(`<span class="pill warn">governor ${s.governor_state}</span>`);
   const gttPct = m.gtt_total ? m.gtt_used/m.gtt_total*100 : 0;
   if (gttPct > 85) pills.push(`<span class="pill warn">GTT ${gttPct.toFixed(0)}%</span>`);
+  for (const d of s.storage || []){
+    const fp = d.total ? d.free / d.total * 100 : 100;
+    if (fp < 10) pills.push(`<span class="pill ${fp < 5 ? "hot" : "warn"}">${d.system ? "SSD" : d.mount.split("/").pop()}: só ${fmtB(d.free)} livres</span>`);
+  }
   $("pills").innerHTML = pills.join("");
 
   // threads
@@ -662,6 +683,9 @@ function render(s){
       row("Swap", `${fmtB(swUsed)} / ${fmtB(m.swap_total)}`, m.swap_total ? swUsed/m.swap_total*100 : 0) +
       row("zswap (comprimido na RAM)", `${fmtB(m.zswap)} ← ${fmtB(m.zswapped)}`, m.zswapped ? m.zswapped/m.ram_total*100 : 0) +
       row(`Rede ${s.net?.iface || ""}`, `↓ ${fmtRate(s.net?.rx)} · ↑ ${fmtRate(s.net?.tx)}`, 0);
+
+  // armazenamento
+  if (s.storage) renderDisks(s.storage);
 
   // temperaturas
   const thr = gov ? gov.throttle_c : 75;
@@ -735,6 +759,32 @@ function gauge(key, v, kind, thr, pwm){
   }
 }
 
+
+
+// ------------------------------------------------------- armazenamento ---
+const DISK_ICON = '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 10.5h4v3H6zM13 11h2M17 11h2M13 13h6"/>';
+const HDD_ICON  = '<rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="12" cy="11" r="5"/><circle cx="12" cy="11" r="1"/><path d="M7 18.5h3"/>';
+const fmtTB = b => b >= 1e12 ? (b/1e12).toFixed(2).replace(".", ",") + " TB" : Math.round(b/1e9) + " GB";
+function renderDisks(list){
+  if (!list.length){ $("disks").innerHTML = '<div class="sub">nenhum disco encontrado</div>'; return; }
+  $("disks").innerHTML = list.map(d => {
+    const up = d.total ? d.used / d.total * 100 : 0;
+    const col = up >= 95 ? css("--hot") : up >= 85 ? css("--warn") : css("--cpu");
+    const name = d.system ? "SSD do sistema" : (d.mount.split("/").pop() || d.mount);
+    const info = [d.model, d.disk_size ? fmtTB(d.disk_size) : "", d.fs, d.system ? "" : d.mount].filter(Boolean).join(" · ");
+    return `<div class="disk">
+      <div class="hd"><svg viewBox="0 0 24 24">${d.hdd ? HDD_ICON : DISK_ICON}</svg>
+        <div><b>${name}</b><span>${info}</span></div>
+        <div class="pct" style="color:${col}">${up.toFixed(0)}%</div></div>
+      <div class="bigbar"><div style="width:${up.toFixed(1)}%;background:${col}"></div></div>
+      <div class="nums">
+        <div><span>Usado</span><b>${fmtB(d.used)}</b></div>
+        <div><span>Livre</span><b style="color:${col}">${fmtB(d.free)}</b></div>
+        <div><span>Total</span><b>${fmtB(d.total)}</b></div>
+      </div>
+      <div class="sub" style="margin-top:8px">Agora: leitura ${fmtRate(d.read_bps)} · escrita ${fmtRate(d.write_bps)}</div></div>`;
+  }).join("");
+}
 
 // ------------------------------------------------ placa animada (Snk-B) ---
 // Lógica adaptada de paintBoard() do BC250-Cockpit-Pro (MIT). Sem sensores de VRM
