@@ -11,8 +11,10 @@ Não distribui jogos nem firmware: use só arquivos que você obteve legalmente.
 | **Plugin Decky** de [superkeka/KytyPS5-Native](https://github.com/superkeka/KytyPS5-Native/releases) (`KytyPS5-Native-*-Decky.zip`) | **Recomendado no Bazzite em modo console** | Coloca cada jogo na Steam como "Jogo (PS5)"; menu no jogo pelo botão PS/Xbox ou F10; página por jogo com patches e opções | O plugin se atualiza sozinho |
 | **AppImage nightly** de [MastaG/KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native/releases) (`bc250-nightly-*`) | Quem quer as correções mais novas (galho `bc250`, vários builds por dia) | `--add-shortcuts <pasta>` cria os atalhos na Steam (coleção "KytyPS5") | Manual: baixar de novo |
 
-As duas usam o mesmo helper de sistema (`kyty-lodhw`). Se trocar de uma para a outra, remova o helper
-da anterior antes (`--remove-helper` no AppImage).
+As duas instalam o mesmo helper de sistema (`kyty-lodhw`, em `/var/usrlocal/bin` no Bazzite, com a
+unidade `/etc/systemd/system/kyty-lodhw.service`): quem instalar por último substitui o da outra.
+Dá para ter as duas. Se voltar a usar o AppImage depois do plugin, rode de novo
+`--install-helper` nele, para o helper bater com a versão do emulador que você está usando.
 
 ## Requisitos (valem para as duas)
 
@@ -39,7 +41,7 @@ systemctl reboot
 
 1. Decky Loader instalado (o Bazzite já costuma trazer) → configurações do Decky → **ative o modo
    desenvolvedor**.
-2. Baixe o `KytyPS5-Native-*-Decky.zip` mais recente da página de releases do superkeka.
+2. Baixe o `KytyPS5-Native-*-Decky.zip` da release **estável** mais recente do superkeka (as `nightly-*` são de teste) e confira o SHA-256 que aparece na página da release.
 3. Decky → Desenvolvedor → **Instalar plugin de arquivo ZIP**.
 4. No plugin: *Kernel config* → *Apply and reboot* (se você já fez os kargs acima, ele só confere),
    depois *Install*, depois escolha a **pasta dos jogos**.
