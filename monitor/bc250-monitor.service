@@ -1,0 +1,16 @@
+[Unit]
+Description=BC-250 Monitor (painel web somente leitura, porta 8250)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/.local/share/bc250-monitor/bc250_monitor.py --port 8250
+Restart=on-failure
+RestartSec=5
+Nice=10
+CPUQuota=15%
+MemoryMax=150M
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

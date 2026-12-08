@@ -1,0 +1,10 @@
+# /etc/bc250-smu-oc.conf — lido pelo bc250-smu-oc.service a cada boot.
+# Valores usados na BC-250 deste guia (estável no Bazzite 44 e 45).
+#   frequency        teto de boost da CPU em MHz (a ferramenta aceita 3500–4500)
+#   scale            deslocamento da curva F-VID da CPU (−50 a 0). NÃO é um valor em mV.
+#   max_temperature  limite de temperatura de CPU e GPU, em °C
+# Cada chip é diferente: comece com scale mais perto de 0 e desça aos poucos testando estabilidade.
+[overclock]
+frequency = 3500
+scale = -38
+max_temperature = 90
