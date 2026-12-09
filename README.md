@@ -49,6 +49,7 @@ cd BC-250-Bazzite
 
 bash scripts/bc250-check.sh                 # conferência, somente leitura
 sudo bash scripts/bc250-bazzite-setup.sh    # ajustes; pergunta antes de cada etapa, faz backup
+sudo bash scripts/bc250-teste-estabilidade.sh aplicar   # se a máquina congelar em jogo pesado (cap. 7)
 bash monitor/install.sh                     # painel de monitoramento (sem sudo)
 ```
 

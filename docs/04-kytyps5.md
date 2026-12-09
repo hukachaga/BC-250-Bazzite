@@ -82,3 +82,38 @@ O kernel do Bazzite não tem esse recurso (o do SteamOS e o `linux-cachyos-bc250
 rodam, mas podem dar **pequenos travamentos enquanto carregam dados**. Só a troca de kernel resolve.
 O resto do `--doctor` deve sair `ok`. A linha "the driver reports 24 compute units" é esperada (as 40
 CUs são liberadas depois do boot, capítulo 3).
+
+## Cache de shaders (menos engasgo da 2ª vez em diante)
+
+Por padrão o Kyty recompila os shaders a cada sessão (`Shader cache: loaded 0 programs` no log), e por
+isso objetos aparecem atrasados e o jogo engasga nos mesmos lugares sempre. A opção `--shader-cache`
+guarda o que foi compilado entre uma sessão e outra.
+
+O script do plugin (`kytyps5-run.sh`) não repassa opções extras do atalho da Steam, então ela precisa ir
+no próprio script:
+
+```bash
+f=~/.local/share/KytyPS5-Native/kyty/kytyps5-run.sh
+cp -n "$f" ~/kytyps5-run.sh.original
+sed -i "s/--skip-notice-screen /--skip-notice-screen --shader-cache /" "$f"
+```
+
+Uma atualização do plugin substitui o script: rode o `sed` de novo depois de atualizar. Confira se
+funcionou no log do jogo (`~/.local/share/KytyPS5-Native/logs/<ID>.log`): na 2ª sessão a linha
+`Shader cache: loaded …` passa a mostrar programas carregados.
+
+## O que esperar de jogos pesados
+
+Na BC-250 o Kyty roda o código do jogo direto na GPU (é praticamente o mesmo chip do PS5), mas não é
+idêntico, e isso aparece nos logs:
+
+- `fragmentShaderBarycentric is unavailable … Some games may render incorrectly` — recurso que a GPU da
+  BC-250 não expõe.
+- `native shader scan: … error unknown-opcode MIMG:0xa0` — instruções de imagem que o Kyty ainda não
+  trata. Objetos e personagens desenhados por esses shaders podem faltar ou sair errados.
+- `native watch: GPU page fault … exit 70` — a GPU leu um endereço que o emulador não mapeou; o
+  watchdog do Kyty fecha o jogo com segurança e você volta para a Steam. É bug do emulador, não da
+  BC-250.
+
+Nada disso se resolve com ajuste: depende de versões novas do Kyty. Se o problema for a **máquina
+inteira congelar** (nada responde, precisa religar), veja o capítulo 7.
