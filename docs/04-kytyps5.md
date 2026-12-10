@@ -1,28 +1,28 @@
 # 4. Emulador de PS5: KytyPS5-Native
 
-O [KytyPS5-Native](https://github.com/superkeka/KytyPS5-Native) roda jogos de PS5 com o trabalho da
-GPU **nativo** na BC-250. Isso é possível porque a BC-250 usa o mesmo APU do PS5 ("Oberon", gfx1013).
-Não distribui jogos nem firmware: use só arquivos que você obteve legalmente.
+O KytyPS5-Native roda jogos de PS5 com o trabalho da GPU **nativo** na BC-250. Isso é possível
+porque a BC-250 usa o mesmo APU do PS5 ("Oberon", gfx1013). Não distribui jogos nem firmware: use só
+arquivos que você obteve legalmente.
 
 ## Qual versão usar
 
 | Versão | Para quem | Steam / modo console | Atualização |
 |---|---|---|---|
-| **Plugin Decky** de [superkeka/KytyPS5-Native](https://github.com/superkeka/KytyPS5-Native/releases) (`KytyPS5-Native-*-Decky.zip`) | **Recomendado no Bazzite em modo console** | Coloca cada jogo na Steam como "Jogo (PS5)"; menu no jogo pelo botão PS/Xbox ou F10; página por jogo com patches e opções | O plugin se atualiza sozinho |
-| **AppImage nightly** de [MastaG/KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native/releases) (`bc250-nightly-*`) | Quem quer as correções mais novas (galho `bc250`, vários builds por dia) | `--add-shortcuts <pasta>` cria os atalhos na Steam (coleção "KytyPS5") | Manual: baixar de novo |
+| **AppImage** de [MastaG/KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native/releases) (`bc250-nightly-*`, galho `bc250`) | **Usada neste guia.** Um arquivo só, lê os patches XML do PS5 ("PS Patch System"), traz ajustes por jogo (`title-defaults`) e correções diárias | `--add-shortcuts <pasta>` cria um atalho por jogo na Steam (coleção "KytyPS5"), que abre o AppImage direto | Baixar o AppImage novo no mesmo caminho e rodar `--install-helper` de novo |
+| **Plugin Decky** de [superkeka/KytyPS5-Native](https://github.com/superkeka/KytyPS5-Native/releases) (`KytyPS5-Native-*-Decky.zip`) | Alternativa com página por jogo no menu rápido | Cria os atalhos pelo próprio plugin | O plugin se atualiza sozinho |
 
-As duas instalam o mesmo helper de sistema (`kyty-lodhw`, em `/var/usrlocal/bin` no Bazzite, com a
-unidade `/etc/systemd/system/kyty-lodhw.service`): quem instalar por último substitui o da outra.
-Dá para ter as duas. Se voltar a usar o AppImage depois do plugin, rode de novo
-`--install-helper` nele, para o helper bater com a versão do emulador que você está usando.
+Use **uma das duas**, não as duas juntas: as duas instalam o mesmo helper de sistema (`kyty-lodhw`,
+em `/var/usrlocal/bin` no Bazzite), e quem instalou por último substitui o da outra. Na versão
+estável do plugin testada aqui, os patches só eram lidos em JSON: os arquivos XML de patch do PS5
+(como os da comunidade) **não eram aplicados**. Esse foi o motivo da troca para o AppImage.
 
-## Requisitos (valem para as duas)
+## Requisitos
 
 | Requisito | Como | Conferir |
 |---|---|---|
 | VRAM de 512 MB na BIOS | já é o padrão comum; em BIOS sem o menu, o [bc250_memcfg](https://github.com/fanoush/bc250_memcfg) muda sem gravar BIOS | `mem_info_vram_total` = 536870912 |
 | GTT de 14 GiB | karg `ttm.pages_limit=3670016` (sem ele, jogos com mais de 8 GiB travam carregando) | `/sys/module/ttm/parameters/pages_limit` |
-| Agendador e VM do amdgpu | kargs `amdgpu.sched_policy=2 amdgpu.vm_update_mode=0 amdgpu.cwsr_enable=0` | `/sys/module/amdgpu/parameters/*` |
+| Agendador e VM do amdgpu | kargs `amdgpu.sched_policy=2 amdgpu.vm_update_mode=0 amdgpu.cwsr_enable=0` (sem eles: tela preta) | `/sys/module/amdgpu/parameters/*` |
 | Grupo `render` | acesso a `/dev/kfd` | `id -nG` |
 
 As etapas 4 e 5 do `scripts/bc250-bazzite-setup.sh` fazem os kargs e o grupo. À mão:
@@ -37,40 +37,90 @@ sudo usermod -aG render "$USER"
 systemctl reboot
 ```
 
-## Opção A: plugin Decky (modo console)
-
-1. Decky Loader instalado (o Bazzite já costuma trazer) → configurações do Decky → **ative o modo
-   desenvolvedor**.
-2. Baixe o `KytyPS5-Native-*-Decky.zip` da release **estável** mais recente do superkeka (as `nightly-*` são de teste) e confira o SHA-256 que aparece na página da release.
-3. Decky → Desenvolvedor → **Instalar plugin de arquivo ZIP**.
-4. No plugin: *Kernel config* → *Apply and reboot* (se você já fez os kargs acima, ele só confere),
-   depois *Install*, depois escolha a **pasta dos jogos**.
-
-Os jogos aparecem na biblioteca da Steam, em "Não-Steam", como "Nome do jogo (PS5)".
-
-## Opção B: AppImage (MastaG)
+## Instalar o AppImage
 
 ```bash
 mkdir -p ~/Applications ~/Games/PS5
+cd ~/Applications
 # baixe KytyPS5-Native-x86_64.AppImage e o .sha256 da release bc250-nightly mais recente
-cd ~/Applications && sha256sum -c KytyPS5-Native-x86_64.AppImage.sha256
+sha256sum -c KytyPS5-Native-x86_64.AppImage.sha256     # tem de dar OK
 chmod +x KytyPS5-Native-x86_64.AppImage
 
-./KytyPS5-Native-x86_64.AppImage --install-helper   # pede a senha: instala o kyty-lodhw
+./KytyPS5-Native-x86_64.AppImage --install-helper   # pede a senha: helper kyty-lodhw + grupo render
 ./KytyPS5-Native-x86_64.AppImage --doctor           # confere tudo
-./KytyPS5-Native-x86_64.AppImage --install-desktop  # entrada no menu de aplicativos
 ```
 
-**Colocar na Steam:**
+O `--install-helper` também desliga o "shrinker" do zswap (`/etc/tmpfiles.d/kytyps5-zswap.conf`),
+para o emulador não esperar pelo disco. Deixe o AppImage **sempre no mesmo caminho**: os atalhos da
+Steam apontam para ele.
 
-- **Cada jogo** (melhor para o modo console): com os jogos em `~/Games/PS5`, rode
-  `./KytyPS5-Native-x86_64.AppImage --add-shortcuts ~/Games/PS5`. Ele fecha e reabre a Steam e cria a
-  coleção "KytyPS5" com a arte dos jogos. Use `--dry-run` para ver antes e `--prune` para tirar jogos
-  que você apagou. Rode de novo sempre que adicionar jogos.
-- **Só o launcher:** no modo desktop, Steam → *Adicionar um jogo* → *Adicionar jogo não-Steam* →
-  *KytyPS5-Native* (aparece depois do `--install-desktop`).
+## Colocar os jogos na Steam (modo console)
 
-Deixe o AppImage sempre no mesmo caminho: os atalhos da Steam apontam para ele.
+Com os jogos em `~/Games/PS5` (um `.zar` ou uma pasta com `eboot.bin`):
+
+```bash
+./KytyPS5-Native-x86_64.AppImage --add-shortcuts ~/Games/PS5 --dry-run   # mostra o que vai fazer
+./KytyPS5-Native-x86_64.AppImage --add-shortcuts ~/Games/PS5             # fecha e reabre a Steam
+```
+
+Cada jogo vira "Nome do jogo (PS5)", com capas, na coleção **KytyPS5**, e abre direto pela biblioteca,
+sem passar pelo launcher. Rode de novo sempre que adicionar jogos (`--prune` tira os que você apagou).
+
+Opções aceitas nas **opções de inicialização** do atalho, depois do caminho do jogo:
+
+- `--console-language=17`: idioma do "PS5" (17 = português do Brasil).
+- `--keep-steam`: não fecha a Steam durante o jogo (gasta 2–3 GB a mais de RAM).
+
+## Menu do Kyty dentro do jogo
+
+Abre com **View + Menu juntos** no controle (Select + Start), com o botão **PS/Guide** (se a Steam não
+tomar o botão para ela) ou com **F10** no teclado. Direcional navega, A confirma, B volta.
+
+No menu: patches, upscaler, geração de quadros e **Flip rate cap**. A escolha fica salva por jogo em
+`~/.config/KytyPS5-Native/menu/<ID>`. Mudança de patch ou de resolução só vale depois de reiniciar o
+jogo. Feche o jogo pelo menu do Kyty (saída limpa, `exit=0` no log).
+
+Configurações por jogo, se precisar: `~/.config/KytyPS5-Native/env/<ID>` (uma `VARIÁVEL=valor` por
+linha), `present-mode/<ID>` e `vblank/<ID>`.
+
+## Patches de jogo (PS Patch System)
+
+| Arquivo | Para quê |
+|---|---|
+| `~/.config/KytyPS5-Native/patches/<ID>.xml` | os patches; o AppImage copia o que ele traz na primeira vez que o jogo abre |
+| `~/.config/KytyPS5-Native/patches/<ID>.xml.enabled` | os patches ligados, um nome por linha (o menu do jogo escreve aqui) |
+| `.<ID>.xml.shipped` | checksum: enquanto você não editar o XML, ele acompanha as versões novas do AppImage |
+
+Os patches só valem para a versão do jogo indicada no XML (`AppVer`). Confira no log:
+`Successfully applied cheat: <nome>`.
+
+Para forçar a cópia do arquivo que vem no AppImage:
+
+```bash
+cp ~/.local/share/KytyPS5-Native/appimage/patches/<ID>.xml ~/.config/KytyPS5-Native/patches/
+```
+
+(Quem instala o pacote do CachyOS acha o mesmo arquivo em `/usr/share/kytyps5-native/patches/`.)
+
+> **Patch de 60 FPS e o Flip rate cap:** alguns jogos vêm com o *Flip rate cap* ligado por padrão
+> (`KYTY_FLIP_RATE=1`: um quadro a cada 2 atualizações de 60 Hz = 30 fps). Com ele ligado, um patch
+> de 60 FPS não aparece na tela. Desligar a trava só ajuda se a GPU tiver folga; se o jogo já cai
+> abaixo de 30 sozinho, a trava em 30 dá um movimento mais uniforme.
+
+## Saves, logs e atualização
+
+- **Saves** de jogos abertos pela Steam: `~/.local/share/KytyPS5-Native/data/_SaveData/<ID>/`
+  (troféus em `data/_Trophies/`). São arquivos comuns. Backup antes de atualizar:
+
+  ```bash
+  tar czf ~/kyty-saves-$(date +%Y%m%d-%H%M).tar.gz \
+      -C ~/.local/share/KytyPS5-Native data/_SaveData data/_Trophies
+  ```
+
+- **Logs:** `~/.local/share/KytyPS5-Native/logs/<ID>.log`.
+- **Atualizar:** guarde o AppImage atual com outro nome (`.anterior`), baixe o novo no mesmo caminho,
+  confira o SHA-256 e rode `--install-helper`. Se a versão nova der problema, volte o `.anterior`
+  para o nome original e rode `--install-helper` nele.
 
 ## O aviso do `--doctor` no Bazzite
 
@@ -78,42 +128,34 @@ Deixe o AppImage sempre no mesmo caminho: os atalhos da Steam apontam para ele.
 WARN  kernel not known to have explicit sync (AMDGPU_VM_EXPLICIT_SYNC)
 ```
 
-O kernel do Bazzite não tem esse recurso (o do SteamOS e o `linux-cachyos-bc250` têm). Os jogos
-rodam, mas podem dar **pequenos travamentos enquanto carregam dados**. Só a troca de kernel resolve.
-O resto do `--doctor` deve sair `ok`. A linha "the driver reports 24 compute units" é esperada (as 40
-CUs são liberadas depois do boot, capítulo 3).
+O kernel do Bazzite não tem esse recurso (o do SteamOS e o `linux-cachyos-bc250` têm). O log também
+mostra `no EOP interrupts for tracker points (needs KFD and the patched amdgpu)`: sem o driver
+modificado do MastaG, o Kyty consulta a GPU em vez de esperar a interrupção de fim de quadro. Os
+jogos rodam; só a troca de kernel resolve os dois. A linha "the driver reports 24 compute units" é
+esperada (as 40 CUs são liberadas depois do boot, capítulo 3).
 
-## Cache de shaders (menos engasgo da 2ª vez em diante)
+## Cache de shaders: não faz diferença no modo native
 
-Por padrão o Kyty recompila os shaders a cada sessão (`Shader cache: loaded 0 programs` no log), e por
-isso objetos aparecem atrasados e o jogo engasga nos mesmos lugares sempre. A opção `--shader-cache`
-guarda o que foi compilado entre uma sessão e outra.
-
-O script do plugin (`kytyps5-run.sh`) não repassa opções extras do atalho da Steam, então ela precisa ir
-no próprio script:
-
-```bash
-f=~/.local/share/KytyPS5-Native/kyty/kytyps5-run.sh
-cp -n "$f" ~/kytyps5-run.sh.original
-sed -i "s/--skip-notice-screen /--skip-notice-screen --shader-cache /" "$f"
-```
-
-Uma atualização do plugin substitui o script: rode o `sed` de novo depois de atualizar. Confira se
-funcionou no log do jogo (`~/.local/share/KytyPS5-Native/logs/<ID>.log`): na 2ª sessão a linha
-`Shader cache: loaded …` passa a mostrar programas carregados.
+O Kyty tem a opção `--shader-cache`, mas no modo *native* da BC-250 o cache fica vazio, e isso é o
+esperado: os shaders do PS5 rodam **direto na GPU** (é o mesmo chip), sem tradução. Não há o que
+guardar.
 
 ## O que esperar de jogos pesados
 
-Na BC-250 o Kyty roda o código do jogo direto na GPU (é praticamente o mesmo chip do PS5), mas não é
-idêntico, e isso aparece nos logs:
+Na BC-250 o Kyty roda o código do jogo direto na GPU, mas o chip não é idêntico ao do PS5, e isso
+aparece nos logs:
 
-- `fragmentShaderBarycentric is unavailable … Some games may render incorrectly` — recurso que a GPU da
+- `fragmentShaderBarycentric is unavailable … Some games may render incorrectly`: recurso que a GPU da
   BC-250 não expõe.
-- `native shader scan: … error unknown-opcode MIMG:0xa0` — instruções de imagem que o Kyty ainda não
+- `native shader scan: … error unknown-opcode MIMG:0xa0`: instruções de imagem que o Kyty ainda não
   trata. Objetos e personagens desenhados por esses shaders podem faltar ou sair errados.
-- `native watch: GPU page fault … exit 70` — a GPU leu um endereço que o emulador não mapeou; o
+- `native watch: GPU page fault … exit 70`: a GPU leu um endereço que o emulador não mapeou; o
   watchdog do Kyty fecha o jogo com segurança e você volta para a Steam. É bug do emulador, não da
   BC-250.
 
 Nada disso se resolve com ajuste: depende de versões novas do Kyty. Se o problema for a **máquina
 inteira congelar** (nada responde, precisa religar), veja o capítulo 7.
+
+Referência na BC-250 deste guia: um jogo de mundo aberto pesado rodou a **30 fps estáveis** em
+1080p por sessões de quase 30 minutos (24–30 quadros novos por segundo do jogo, sem travar), com a
+GPU em 1850 MHz e 40 CUs.

@@ -6,7 +6,7 @@ O [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) acrescenta p
 | Plugin | Para quê |
 |---|---|
 | **BC250 Quick Access** | perfis de CPU/GPU, CUs e status da placa pelo menu rápido. ⚠️ Não aplique perfil de GPU por cima da curva REV2 nem use "salvar tabela de boot" sem conferir o `UMR_INSTANCE` (capítulo 3) |
-| **KytyPS5-Native** | emulador de PS5 integrado à Steam (capítulo 4) |
+| **KytyPS5-Native** (opcional) | alternativa ao AppImage para o emulador de PS5; use um ou outro, nunca os dois (capítulo 4) |
 | **SteamGridDB** | capas, logos e fundos bonitos para jogos não-Steam (emuladores, PS5) |
 | **PlayTime** | tempo jogado, inclusive de jogos não-Steam |
 | **CSS Loader** ([DeckThemes/SDH-CssLoader](https://github.com/DeckThemes/SDH-CssLoader)) | temas para a interface da Steam: cores, menus, cara de console |
@@ -20,5 +20,5 @@ Dicas para o visual de console:
   cara da biblioteca.
 - O **Audio Loader** com um pacote de sons de console completa o efeito.
 
-Os plugins da loja do Decky se atualizam pelo próprio Decky. Plugins instalados por ZIP (como o
-KytyPS5) se atualizam sozinhos ou por um ZIP novo, conforme o plugin.
+Os plugins da loja do Decky se atualizam pelo próprio Decky. Plugins instalados por ZIP se atualizam
+sozinhos ou por um ZIP novo, conforme o plugin.

@@ -209,7 +209,7 @@ systemctl reboot
 
 ---
 
-## 9. Deploys fixados, atualização e limpeza
+## 9. Deploys fixados e atualização
 
 **Antes de qualquer mudança grande:**
 
@@ -222,7 +222,7 @@ Os scripts de conferência ficam no clone deste repositório na BC-250 (uma vez:
 `git clone https://github.com/hukachaga/BC-250-Bazzite ~/BC-250-Bazzite`; depois do repositório
 privado, o clone pede login do GitHub, ou copie a pasta pelo SSH).
 
-**Atualizar** (fiz 44 → 45 sem quebrar nada):
+**Atualizar:**
 
 ```bash
 sudo ostree admin pin 0
@@ -234,31 +234,25 @@ bash ~/BC-250-Bazzite/scripts/bc250-check.sh   # 16 threads, 40 CUs OK, governor
 
 Deu problema? Escolher o deploy anterior no **menu de boot**, ou `rpm-ostree rollback && systemctl reboot`.
 
-**Limpeza** (já feita): runtimes Flatpak sem uso, journal antigo, `/etc/bc250-overclock.conf`
-duplicado, sobras na lista de persistência. Ver [docs/05](docs/05-limpeza-e-atualizacao.md).
-
 ### Organização da home
 
-Tudo da BC-250 ficou em **`~/BC-250/`** (nada lá é usado pelo sistema):
+Os arquivos da BC-250 ficam em **`~/BC-250/`** (nada lá é usado pelo sistema):
 
 | Pasta/arquivo | O que é |
 |---|---|
 | `LEIA-ME.txt` | explica as pastas |
 | `fontes/` | código dos ajustes (OC, 8 núcleos, 40 CUs, bc250-steamos, gfx1013-fix) |
-| `backups/` | backups de configuração, saves, plugin antigo, atalhos (seção 15) |
+| `backups/` | backups de configuração e saves (seção 15) |
 | `relatorios/` | auditorias em texto |
-| `arquivo-2026-10-16/` | tentativas antigas (live-repair, preflight, errno95). **Pode apagar** |
 | `teste-estabilidade.sh` | o teste de GPU × undervolt |
 | `art/` | ícone do jogo de PS5 usado no atalho |
-
-Também foram apagados o build v1 do kernel (5,9 GB), o build v2 e as sobras do Diablo IV.
 
 ---
 
 ## 10. Decky e visual
 
 Decky Loader (vem no Bazzite). Plugins hoje: **BC250 Quick Access**, **SteamGridDB** (capas dos
-não-Steam), **PlayTime**, **playcount**. O plugin KytyPS5 do superkeka **foi removido** (seção 12).
+não-Steam), **PlayTime**, **playcount**. O emulador de PS5 **não** usa plugin (seção 12).
 
 - Idioma da interface: Configurações → Interface → Idioma.
 - Temas de console: plugin **CSS Loader** (loja do Decky) → loja de temas. Teste um por vez.
@@ -287,11 +281,9 @@ systemctl --user status bc250-monitor
 
 ## 12. Emulador de PS5: KytyPS5-Native do MastaG
 
-### Por que o do MastaG e não o plugin do superkeka
+### Por que o AppImage do MastaG
 
-Usei primeiro o plugin Decky do superkeka. Troquei pelo **AppImage do MastaG** (galho `bc250`) porque:
-- lê os **patches XML** do PS5 (o "VI-Patch"); o do plugin só lia JSON, então **nenhum patch era
-  aplicado**;
+- lê os **patches XML** do PS5 (o "VI-Patch"); o plugin Decky do superkeka só lia JSON;
 - traz ajustes específicos por jogo (`title-defaults`), atualizações diárias e mais opções no menu;
 - fica num arquivo só, e **só existe um Kyty** no modo console.
 
@@ -327,9 +319,7 @@ Os jogos ficam em `~/Games/PS5` (arquivo `.zar` ou pasta com `eboot.bin`).
 
 Cria "Nome do jogo (PS5)" com capas, na coleção **KytyPS5**. Rodar de novo ao adicionar jogos.
 
-**No meu caso** o atalho do GTA VI já existia (feito pelo plugin), então **reaproveitei**: mudei só o
-programa que ele abre para o AppImage (script `~/BC-250/atalho-gta-appimage.py`). Assim mantive tempo
-de jogo, capas e configuração do controle. Opções de inicialização do atalho:
+O atalho do GTA VI abre o AppImage direto, com estas opções de inicialização:
 
 ```
 "/home/bigdan/Games/PS5/GTAVIPS5.zar" --console-language=17
@@ -384,10 +374,9 @@ Por que 30:
 
 ### Cache de shaders: não faz diferença aqui
 
-Liguei `--shader-cache` no script (sed no `~/.local/share/KytyPS5-Native/appimage/kytyps5-run.sh`,
-original em `~/BC-250/backups/`), mas o cache **fica vazio**, e isso é o esperado: no modo *native*
-os shaders do PS5 rodam **direto na GPU da BC-250** (mesmo chip). Não há tradução, logo não há o que
-guardar. Uma atualização do AppImage desfaz o sed; **não precisa refazer**.
+O Kyty tem a opção `--shader-cache`, mas o cache **fica vazio**, e isso é o esperado: no modo
+*native* os shaders do PS5 rodam **direto na GPU da BC-250** (mesmo chip). Não há tradução, logo não
+há o que guardar.
 
 ### Saves
 
@@ -440,7 +429,7 @@ fechou o jogo por erro de GPU do emulador).
 | Dongle 2,4 GHz (como uso hoje) | `3537:1022`, HID genérico, 15 botões; a Steam converte num controle Xbox 360 virtual |
 | Outro modo do dongle | `3537:0575` "Xbox 360 Controller for Windows" (driver `xpad`): reconhecido certo em tudo |
 
-O que descobri apertando todos os botões:
+Como ele se comporta pelo dongle:
 - **Botões traseiros repetem LT, RT, L3 e R3** (cópia no firmware): não servem de atalho próprio
   sem reprogramar no app GameSir.
 - O **botão Home/Xbox não chega** pelo dongle nesse modo.
@@ -459,10 +448,9 @@ Na prática:
 ## 14. Outros jogos e decisões
 
 - **Zelda Ocarina of Time (Lichii BC-250 v20):** roda de `~/Applications/Lichii-Isolated-v20` (não
-  apagar: o emulador depende dela) com o lançador `~/Applications/lichii-bc250`. Saves e cheats
-  preservados na limpeza.
+  apagar: o emulador depende dela) com o lançador `~/Applications/lichii-bc250`.
 - **Jogos de PC** (Proton): atalhos não-Steam (ex.: Resident Evil Requiem). **Battle.net** pelo
-  Lutris em `~/Games/battlenet` (Diablo IV desinstalado e limpo).
+  Lutris em `~/Games/battlenet`.
 - **Sunshine (jogar no portátil Android): decidi não instalar.** A BC-250 não tem compressão de vídeo
   por hardware (VA-API falha), então seria x264 na CPU: 2–4 threads a menos nos jogos pesados. Se
   mudar de ideia: `ujust setup-sunshine`, ou testar o **Steam Link** sem instalar nada.
@@ -477,16 +465,7 @@ Na prática:
 | `~/BC-250/backups/bc250-reconfig/` | as configs antes da reconfiguração de 08/12 |
 | `~/BC-250/backups/teste-estabilidade/config.toml` | a curva do governor antes do teste |
 | `~/BC-250/backups/kyty-saves-20261210-1131.tar.gz` | saves e troféus do Kyty |
-| `~/BC-250/backups/plugin-superkeka-20261210/` | o plugin Decky do superkeka (plugin, dados, configurações) |
-| `~/BC-250/backups/shortcuts.vdf.20261210-113823` | a lista de atalhos da Steam antes da troca |
-| `~/BC-250/backups/kytyps5-run.sh.*.original` | os scripts do Kyty antes do sed do cache |
 | `~/Applications/KytyPS5-Native-x86_64.AppImage.anterior` | o AppImage anterior |
-| `~/.local/share/KytyPS5-Native/kyty/` | a instalação antiga do superkeka (105 MB); pode apagar quando quiser |
-
-Voltar ao plugin do superkeka, se um dia precisar: `sudo mv` a pasta `plugin` de volta para
-`~/homebrew/plugins/KytyPS5-Native`, `data` e `settings` para `~/homebrew/data|settings/KytyPS5-Native`,
-`sudo systemctl restart plugin_loader`, restaurar o `shortcuts.vdf` com a Steam fechada e rodar o
-"Install" do plugin (ele reinstala o helper dele).
 
 ---
 
@@ -530,5 +509,3 @@ bash ~/BC-250-Bazzite/scripts/bc250-check.sh
 - ACPI fix dos 8 núcleos (cpufreq/cpuidle): não testado.
 - Descobrir no manual/app GameSir como pôr o dongle no modo Xbox 360 (`3537:0575`) e reprogramar
   os botões traseiros.
-- Apagar `~/BC-250/arquivo-2026-10-16/` e a instalação antiga do superkeka, quando quiser.
-- Atualizar o capítulo 4 de `docs/` (ainda recomenda o plugin do superkeka no modo console).

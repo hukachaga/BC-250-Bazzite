@@ -23,7 +23,7 @@ Tudo aqui foi feito e testado numa BC-250 real (BIOS de fábrica P3.00) com a im
 | CPU | 8 núcleos pelo script de unlock | igual (8C/16T a cada boot) |
 | 40 CUs | serviço falhava em 5 de 6 boots | aplicado em todos os boots desde a correção (3 de 3, frio e quente) |
 | Curva da GPU | 1000–1800 MHz, undervolt agressivo | REV2: 400–1850 MHz, mais folga de tensão |
-| KytyPS5 | não configurado | kargs, grupo render, helper, `--doctor` sem erros |
+| KytyPS5 | não configurado | AppImage do MastaG com atalho direto na Steam, patches XML, 30 fps estáveis num jogo pesado |
 | Sistema | Bazzite 44, deploys acumulados | Bazzite 45, deploy bom fixado, limpo |
 | Monitoramento | só MangoHud na tela | painel web no celular/PC |
 
